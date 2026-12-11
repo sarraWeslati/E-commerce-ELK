@@ -1,0 +1,471 @@
+openapi: 3.0.3
+
+info:
+  title: E-Commerce Monitoring API
+  description: API REST pour la surveillance d'une plateforme E-Commerce.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5002
+    description: Serveur Flask local
+
+tags:
+  - name: Health
+    description: Vérification des services
+
+  - name: Transactions
+    description: Gestion et analyse des transactions
+
+  - name: Logs
+    description: Consultation et analyse des logs
+
+  - name: Upload
+    description: Importation des fichiers CSV et JSON
+
+  - name: Search
+    description: Recherche globale et filtrage des données
+
+paths:
+
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Vérifier la connexion Elasticsearch
+      responses:
+        "200":
+          description: Connexion réussie
+          content:
+            application/json:
+              example:
+                success: true
+                elasticsearch:
+                  connected: true
+                  cluster: docker-cluster
+                  version: "8.15.5"
+        "503":
+          description: Elasticsearch indisponible
+
+  /api/transactions:
+    get:
+      tags:
+        - Transactions
+      summary: Récupérer toutes les transactions
+      parameters:
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 1000
+      responses:
+        "200":
+          description: Liste des transactions récupérée
+        "400":
+          description: Paramètre invalide
+
+  /api/transactions/failed:
+    get:
+      tags:
+        - Transactions
+      summary: Récupérer les transactions échouées
+      responses:
+        "200":
+          description: Liste des transactions échouées
+
+  /api/transactions/high-value:
+    get:
+      tags:
+        - Transactions
+      summary: Rechercher les transactions de grande valeur
+      parameters:
+        - name: min_amount
+          in: query
+          required: false
+          schema:
+            type: number
+            default: 2000
+      responses:
+        "200":
+          description: Transactions correspondant au seuil
+
+  /api/transactions/revenue:
+    get:
+      tags:
+        - Transactions
+      summary: Calculer le revenu des paiements réussis
+      responses:
+        "200":
+          description: Revenu total calculé
+
+  /api/transactions/distribution:
+    get:
+      tags:
+        - Transactions
+      summary: Obtenir la répartition des paiements
+      responses:
+        "200":
+          description: Répartition des paiements
+
+  /api/logs:
+    get:
+      tags:
+        - Logs
+      summary: Récupérer les logs
+      parameters:
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 1000
+      responses:
+        "200":
+          description: Liste des logs
+
+  /api/logs/errors:
+    get:
+      tags:
+        - Logs
+      summary: Récupérer les logs de niveau ERROR
+      responses:
+        "200":
+          description: Liste des logs en erreur
+
+  /api/logs/server-errors:
+    get:
+      tags:
+        - Logs
+      summary: Récupérer les erreurs HTTP serveur
+      responses:
+        "200":
+          description: Liste des erreurs serveur
+
+  /api/logs/slow:
+    get:
+      tags:
+        - Logs
+      summary: Récupérer les logs avec un temps de réponse élevé
+      parameters:
+        - name: max_response_time
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 3000
+            minimum: 0
+      responses:
+        "200":
+          description: Liste des logs lents
+        "400":
+          description: Paramètre invalide
+
+  /api/upload/csv:
+    post:
+      tags:
+        - Upload
+      summary: Importer un fichier CSV de transactions
+      description: Valider et importer les transactions CSV dans Elasticsearch.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Fichier CSV contenant les transactions
+      responses:
+        "200":
+          description: Importation CSV réussie
+          content:
+            application/json:
+              example:
+                success: true
+                filename: transactions_faker.csv
+                imported: 100
+                index: ecommerce-transactions-faker
+                message: Importation CSV terminée
+                validation_errors: []
+                elasticsearch_errors: []
+        "400":
+          description: Fichier invalide ou données incorrectes
+        "500":
+          description: Erreur interne du serveur
+
+  /api/upload/json:
+    post:
+      tags:
+        - Upload
+      summary: Importer un fichier JSON de logs
+      description: Valider et importer les logs JSON dans Elasticsearch.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Fichier JSON contenant les logs
+      responses:
+        "200":
+          description: Importation JSON réussie
+          content:
+            application/json:
+              example:
+                success: true
+                filename: application_logs_faker.json
+                imported: 100
+                index: ecommerce-application-logs-faker
+                message: Importation JSON terminée
+                validation_errors: []
+                elasticsearch_errors: []
+        "400":
+          description: Fichier invalide ou données incorrectes
+        "500":
+          description: Erreur interne du serveur
+
+  /api/upload/txt:
+    post:
+      tags:
+        - Upload
+      summary: Importer un fichier TXT de logs
+      description: Parser, valider et importer les logs TXT dans Elasticsearch.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Fichier TXT contenant les logs
+      responses:
+        "200":
+          description: Importation TXT réussie
+          content:
+            application/json:
+              example:
+                success: true
+                filename: application_logs.txt
+                imported: 2
+                index: ecommerce-application-logs-faker
+                message: Importation TXT terminée
+                validation_errors: []
+                elasticsearch_errors: []
+        "400":
+          description: Fichier invalide ou données incorrectes
+        "500":
+          description: Erreur interne du serveur
+  /api/upload/history:
+    get:
+      tags:
+        - Upload
+      summary: Consulter l'historique des importations
+      description: Récupérer toutes les importations enregistrées dans MongoDB.
+      responses:
+        "200":
+          description: Historique récupéré avec succès
+          content:
+            application/json:
+              example:
+                success: true
+                total: 2
+                history:
+                  - filename: transactions_faker.csv
+                    file_type: CSV
+                    index_name: ecommerce-transactions-faker
+                    imported_count: 100
+                    status: success
+                    errors: []
+
+  /api/upload/history/{history_id}:
+    get:
+      tags:
+        - Upload
+      summary: Consulter une importation par identifiant
+      parameters:
+        - name: history_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: 6b00d9bd55cdcb9cba8731c2
+      responses:
+        "200":
+          description: Importation retrouvée
+        "404":
+          description: Importation introuvable
+
+  /api/search:
+    get:
+      tags:
+        - Search
+      summary: Effectuer une recherche globale
+      description: >
+        Rechercher un terme dans les transactions Elasticsearch,
+        les logs applicatifs et l'historique des imports MongoDB.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Terme de recherche (maximum 100 caractères).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+          example: success
+      responses:
+        "200":
+          description: Recherche effectuée avec succès
+          content:
+            application/json:
+              example:
+                success: true
+                query: success
+                total: 2
+                results:
+                  transactions:
+                    - transaction_id: TRXF0005
+                      user_id: U005
+                      product_id: P007
+                      amount: 4786.49
+                      payment_status: success
+                  logs:
+                    - level: ERROR
+                      service: payment-service
+                      message: Payment processing error
+                      http_status: 500
+                  history:
+                    - filename: transactions.csv
+                      file_type: CSV
+                      index_name: ecommerce-transactions-faker
+                      status: success
+        "400":
+          description: Terme absent ou supérieur à 100 caractères
+          content:
+            application/json:
+              example:
+                success: false
+                error: Veuillez saisir un terme de recherche.
+
+  /api/transactions/search:
+    get:
+      tags:
+        - Transactions
+      summary: Rechercher et filtrer les transactions
+      description: >
+        Filtrer les transactions selon leur statut,
+        leur moyen de paiement et leur montant,
+        avec pagination des résultats.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Numéro de la page.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+          example: 1
+
+        - name: limit
+          in: query
+          required: false
+          description: Nombre de transactions par page (maximum 100).
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+          example: 10
+
+        - name: status
+          in: query
+          required: false
+          description: Statut du paiement.
+          schema:
+            type: string
+            enum:
+              - success
+              - failed
+          example: success
+
+        - name: payment_method
+          in: query
+          required: false
+          description: Moyen de paiement.
+          schema:
+            type: string
+          example: card
+
+        - name: min_amount
+          in: query
+          required: false
+          description: Montant minimum en TND.
+          schema:
+            type: number
+            format: float
+            minimum: 0
+          example: 100
+
+        - name: max_amount
+          in: query
+          required: false
+          description: Montant maximum en TND.
+          schema:
+            type: number
+            format: float
+            minimum: 0
+          example: 2000
+
+      responses:
+        "200":
+          description: Transactions filtrées avec succès
+          content:
+            application/json:
+              example:
+                success: true
+                cache: HIT
+                total: 2
+                page: 1
+                limit: 10
+                total_pages: 1
+                results:
+                  - transaction_id: TRXF0005
+                    user_id: U005
+                    product_id: P007
+                    amount: 1500.00
+                    payment_status: success
+                    payment_method: card
+                  - transaction_id: TRXF0013
+                    user_id: U007
+                    product_id: P019
+                    amount: 1800.00
+                    payment_status: success
+                    payment_method: card
+
+        "400":
+          description: Paramètres de recherche invalides
+          content:
+            application/json:
+              example:
+                success: false
+                error: min_amount ne peut pas dépasser max_amount

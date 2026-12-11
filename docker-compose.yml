@@ -1,0 +1,81 @@
+services:
+
+  # 1. Elasticsearch : stockage et indexation des logs
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.5
+    container_name: ecommerce-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - ecommerce-network
+
+  # 2. Logstash : traitement et transformation des logs
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.15.5
+    container_name: ecommerce-logstash
+    environment:
+      - LS_SETTINGS_DIR=/usr/share/logstash/config
+    ports:
+      - "5044:5044"
+      - "5000:5000"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+      - ./data:/usr/share/logstash/input
+      - ./logstash/data:/usr/share/logstash/data
+      - ./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml
+    depends_on:
+      - elasticsearch
+    networks:
+      - ecommerce-network
+
+  # 3. Kibana : visualisation des données
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.5
+    container_name: ecommerce-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - ecommerce-network
+
+  # 4. MongoDB : stockage des métadonnées
+  mongodb:
+    image: mongo:7.0
+    container_name: ecommerce-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - ecommerce-network
+
+  # 5. Redis : cache et gestion des tâches
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ecommerce-network
+
+# Volumes persistants
+volumes:
+  elasticsearch_data:
+  mongodb_data:
+  redis_data:
+
+# Réseau commun
+networks:
+  ecommerce-network:
+    driver: bridge

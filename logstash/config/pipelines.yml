@@ -1,0 +1,8 @@
+- pipeline.id: main
+  path.config: "/usr/share/logstash/pipeline/logstash.conf"
+
+- pipeline.id: csv-faker
+  path.config: "/usr/share/logstash/pipeline/csv-faker.conf"
+
+- pipeline.id: json-faker
+  path.config: "/usr/share/logstash/pipeline/json-faker.conf"
